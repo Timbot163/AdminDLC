@@ -1,24 +1,14 @@
 import assert from 'node:assert/strict';
-import crypto from 'node:crypto';
 import test from 'node:test';
 
 import { MessageFlags, Routes } from 'discord.js';
 
 import {
-  BUTTON_ID_PATTERN,
-  MODAL_ID_PATTERN,
-  amountButtonId,
-  amountModalId,
-  amountPromptPayload,
-  amountRetryPayload,
-  buildAmountModal,
-  buildCodeModal,
-  codeButtonId,
-  codeModalId,
-  codeRetryPayload,
+  flowMessagePayload,
   needRegistrationPayload,
   promptPayload,
   simplePayload,
+  userMentions,
 } from '../src/bot/components.js';
 import { COMMANDS, registerCommands } from '../src/bot/commands.js';
 import {
@@ -30,7 +20,7 @@ import {
   topupSuccess,
 } from '../src/bot/messages.js';
 
-const SESSION_ID = '0b31f4c8-6a0e-4a8e-9d0e-7a1f0c2d3e4f';
+const USER_ID = '500000000000000001';
 
 function digits(text) {
   return text.replace(/\D/g, '');
@@ -38,14 +28,19 @@ function digits(text) {
 
 test('тексты команды /admindlc соответствуют сценарию', () => {
   assert.equal(MSG.disabled, '⛔ AdminDLC выключен для всех пользователей.');
-  assert.equal(MSG.dmPrompt, '📩 Код отправлен вам в личные сообщения.\n\nВведите код, который отправил вам администратор в Личные Сообщения.');
-  assert.equal(MSG.codeCorrect, '✅ Код правильный.\n\nСколько кредитов хотите пополнить?');
+  assert.match(MSG.dmPrompt, /Код отправлен вам в личные сообщения/);
+  assert.match(MSG.dmPrompt, /введите код, который отправил вам администратор в Личные Сообщения/i);
+  assert.match(MSG.dmPrompt, /напишите его в этот чат/i);
+  assert.match(MSG.codeCorrect, /✅ Код правильный/);
+  assert.match(MSG.codeCorrect, /Сколько кредитов хотите пополнить\?/);
+  assert.match(MSG.codeCorrect, /Напишите сумму.*в этот чат/);
   assert.equal(MSG.wrongCode, '❌ Неправильный код.');
   assert.match(MSG.locked, /Попытки исчерпаны/);
   assert.match(MSG.banned, /забанены/);
   assert.match(MSG.notOwner, /только владельцам/);
   assert.match(MSG.needSiteRegistration, /зарегистрируйтесь на сайте через Discord/);
   assert.match(MSG.sitePrompt, /Код отправлен на сайт/);
+  assert.match(MSG.sitePrompt, /напишите его в этот чат/i);
   assert.match(MSG.siteNotConfigured, /DISCORD_CLIENT_SECRET/);
 });
 
@@ -89,105 +84,45 @@ test('сообщения владельцу о бане', () => {
   assert.ok(updated.includes('Причина: спам'));
 });
 
-test('payload-ы всегда ephemeral, без упоминаний и с правильными кнопками', () => {
-  const dm = promptPayload({ mode: 'dm', sessionId: SESSION_ID });
-  assert.equal(dm.flags, MessageFlags.Ephemeral);
-  assert.deepEqual(dm.content, MSG.dmPrompt);
-  assert.deepEqual(dm.allowedMentions, { parse: [] });
-  const dmRow = dm.components[0].toJSON();
-  assert.equal(dmRow.components.length, 1);
-  assert.equal(dmRow.components[0].custom_id, `dlc_code_${SESSION_ID}`);
-  assert.equal(dmRow.components[0].label, 'Ввести код');
-  assert.equal(dmRow.components[0].style, 1);
+test('ответ на команду публичный: без ephemeral и без кнопок ввода', () => {
+  const dm = promptPayload({ mode: 'dm', userId: USER_ID });
+  assert.equal(dm.flags, undefined, 'сообщение видно всем в канале');
+  assert.equal(dm.components, undefined, 'кнопки «Ввести код» больше нет');
+  assert.ok(dm.content.startsWith(`<@${USER_ID}>, `));
+  assert.ok(dm.content.includes(MSG.dmPrompt));
+  assert.deepEqual(dm.allowedMentions, { parse: [], users: [USER_ID], repliedUser: false });
 
-  const site = promptPayload({ mode: 'site', sessionId: SESSION_ID, siteUrl: 'https://example.com/#dashboard' });
-  assert.equal(site.flags, MessageFlags.Ephemeral);
-  assert.equal(site.content, MSG.sitePrompt);
-  const siteRow = site.components[0].toJSON();
-  assert.equal(siteRow.components.length, 2);
-  assert.equal(siteRow.components[1].style, 5, 'ссылка на сайт — Link-кнопка');
-  assert.equal(siteRow.components[1].url, 'https://example.com/#dashboard');
+  const site = promptPayload({
+    mode: 'site',
+    userId: USER_ID,
+    siteUrl: 'https://example.com/#dashboard',
+  });
+  assert.equal(site.flags, undefined);
+  assert.equal(site.components, undefined);
+  assert.ok(site.content.includes(MSG.sitePrompt));
+  assert.ok(site.content.includes('Личный кабинет: https://example.com/#dashboard'));
+  assert.deepEqual(site.allowedMentions.users, [USER_ID]);
 
-  const siteNoUrl = promptPayload({ mode: 'site', sessionId: SESSION_ID });
-  assert.equal(siteNoUrl.components[0].toJSON().components.length, 1);
+  const siteNoUrl = promptPayload({ mode: 'site', userId: USER_ID });
+  assert.equal(siteNoUrl.content.includes('Личный кабинет:'), false);
 
+  const flow = flowMessagePayload(MSG.codeCorrect, USER_ID);
+  assert.equal(flow.flags, undefined, 'ответы в диалоге тоже публичные');
+  assert.equal(flow.components, undefined);
+  assert.equal(flow.content, `<@${USER_ID}>, ${MSG.codeCorrect}`);
+  assert.deepEqual(flow.allowedMentions, userMentions(USER_ID));
+});
+
+test('служебные ответы остаются ephemeral, ссылка на сайт — Link-кнопка', () => {
   const missingSite = needRegistrationPayload('https://example.com/');
   assert.equal(missingSite.flags, MessageFlags.Ephemeral);
   assert.equal(missingSite.content, MSG.needSiteRegistration);
   assert.equal(missingSite.components[0].toJSON().components[0].url, 'https://example.com/');
+  assert.equal(missingSite.components[0].toJSON().components[0].label, 'Открыть сайт');
   assert.equal(needRegistrationPayload(null).components, undefined);
-
-  const retry = codeRetryPayload(SESSION_ID, 3);
-  assert.match(retry.content, /Неправильный код/);
-  assert.match(retry.content, /Осталось попыток: 3/);
-  const retryButton = retry.components[0].toJSON().components[0];
-  assert.equal(retryButton.custom_id, `dlc_code_${SESSION_ID}`);
-  assert.equal(retryButton.label, 'Попробовать снова');
-
-  const amountPrompt = amountPromptPayload(SESSION_ID);
-  assert.equal(amountPrompt.content, MSG.codeCorrect);
-  const amountButton = amountPrompt.components[0].toJSON().components[0];
-  assert.equal(amountButton.custom_id, `dlc_amount_${SESSION_ID}`);
-  assert.equal(amountButton.style, 3);
-  assert.equal(amountPrompt.flags, MessageFlags.Ephemeral);
-
-  const amountRetry = amountRetryPayload(SESSION_ID, 'Ошибка суммы');
-  assert.equal(amountRetry.content, 'Ошибка суммы');
-  assert.equal(amountRetry.components[0].toJSON().components[0].label, 'Указать сумму снова');
 
   const plain = simplePayload('текст');
   assert.deepEqual({ ...plain }, { content: 'текст', flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
-});
-
-test('customId кнопок и модалок соответствуют шаблонам', () => {
-  for (const customId of [codeButtonId(SESSION_ID), amountButtonId(SESSION_ID)]) {
-    const match = BUTTON_ID_PATTERN.exec(customId);
-    assert.ok(match, customId);
-    assert.equal(match[2], SESSION_ID);
-  }
-  for (const customId of [codeModalId(SESSION_ID), amountModalId(SESSION_ID)]) {
-    const match = MODAL_ID_PATTERN.exec(customId);
-    assert.ok(match, customId);
-    assert.equal(match[2], SESSION_ID);
-  }
-
-  for (const bad of ['dlc_code_short', 'dlc_other_' + SESSION_ID, 'xdlc_code_' + SESSION_ID, `dlc-code-${SESSION_ID}`]) {
-    assert.equal(BUTTON_ID_PATTERN.test(bad), false, bad);
-    assert.equal(MODAL_ID_PATTERN.test(bad), false, bad);
-  }
-  assert.equal(BUTTON_ID_PATTERN.test(codeModalId(SESSION_ID)), false);
-  assert.equal(MODAL_ID_PATTERN.test(codeButtonId(SESSION_ID)), false);
-
-  const randomId = crypto.randomUUID();
-  assert.ok(BUTTON_ID_PATTERN.test(codeButtonId(randomId)));
-  assert.ok(MODAL_ID_PATTERN.test(amountModalId(randomId)));
-});
-
-test('модальные окна кода и суммы собираются корректно', () => {
-  const dmModal = buildCodeModal(SESSION_ID, 'dm').toJSON();
-  assert.equal(dmModal.custom_id, `dlc_modal_code_${SESSION_ID}`);
-  assert.equal(dmModal.title, 'Введите код');
-  const dmInput = dmModal.components[0].components[0];
-  assert.equal(dmInput.custom_id, 'code');
-  assert.equal(dmInput.min_length, 8);
-  assert.equal(dmInput.max_length, 8);
-  assert.equal(dmInput.required, true);
-  assert.equal(dmInput.style, 1);
-  assert.equal(dmInput.placeholder, 'Код из личных сообщений');
-
-  const siteModal = buildCodeModal(SESSION_ID, 'site').toJSON();
-  assert.equal(siteModal.components[0].components[0].placeholder, 'Код из личного кабинета');
-
-  const amountModal = buildAmountModal(SESSION_ID, 1_000_000_000).toJSON();
-  assert.equal(amountModal.custom_id, `dlc_modal_amount_${SESSION_ID}`);
-  assert.equal(amountModal.title, 'Пополнение баланса');
-  const amountInput = amountModal.components[0].components[0];
-  assert.equal(amountInput.custom_id, 'amount');
-  assert.equal(amountInput.required, true);
-  assert.equal(amountInput.min_length, 1);
-  assert.equal(amountInput.max_length, 20);
-  assert.ok(amountInput.placeholder.includes('500'));
-  assert.ok(amountInput.placeholder.includes('1000000000'));
 });
 
 test('список команд: шесть штук, установка на сервер и пользователю, контексты', () => {

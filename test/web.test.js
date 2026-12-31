@@ -192,7 +192,7 @@ test('CORS: разрешены только origin сайта и backend, prefli
     online: true,
     username: 'AdminDLC',
     avatarUrl: 'https://cdn.discordapp.com/avatars/1/2.png',
-    inviteUrl: `https://discord.com/oauth2/authorize?client_id=${CLIENT_ID}&scope=bot%20applications.commands&permissions=0`,
+    inviteUrl: `https://discord.com/oauth2/authorize?client_id=${CLIENT_ID}&scope=bot%20applications.commands&permissions=68608`,
     userInstallUrl: `https://discord.com/oauth2/authorize?client_id=${CLIENT_ID}&integration_type=1&scope=applications.commands`,
   });
 

@@ -342,18 +342,14 @@
   background: var(--blue-wash);
 }
 
-.fake-button {
-  display: inline-flex;
-  margin-top: 11px;
-  padding: 7px 12px;
-  border: 1.5px solid var(--ink);
-  border-radius: 9px;
+.chat-msg-user {
+  align-self: flex-end;
+  border-radius: 16px 6px 16px 16px;
   background: var(--blue);
   color: #ffffff;
-  box-shadow: 0 2px 0 var(--ink);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.2;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  letter-spacing: 0.08em;
 }
 
 /* ---- Пример личного кабинета ---- */

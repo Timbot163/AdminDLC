@@ -18,6 +18,7 @@ npm-debug.log*
 coverage/
 .tmp/
 tmp/
+.tools/
 
 # ОС и редакторы
 .DS_Store

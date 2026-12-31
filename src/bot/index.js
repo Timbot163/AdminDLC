@@ -1,36 +1,41 @@
-import { Client, Events } from 'discord.js';
+import { Client, Events, GatewayIntentBits, Partials } from 'discord.js';
 
 import { OWNER_ID_SET, USER_ID_PATTERN } from '../constants.js';
+import { createChatFlow } from './chat-flow.js';
 import { registerCommands } from './commands.js';
 import {
-  BUTTON_ID_PATTERN,
-  MODAL_ID_PATTERN,
-  amountPromptPayload,
-  amountRetryPayload,
-  buildAmountModal,
-  buildCodeModal,
-  codeRetryPayload,
+  flowMessagePayload,
   needRegistrationPayload,
   promptPayload,
   simplePayload,
 } from './components.js';
-import {
-  MSG,
-  balanceLimit,
-  banSuccess,
-  dmCodeMessage,
-  invalidAmount,
-  topupSuccess,
-} from './messages.js';
+import { MSG, banSuccess, dmCodeMessage } from './messages.js';
 
 /**
  * Discord-бот AdminDLC.
- * Не использует привилегированные интенты: весь ввод пользователя приходит
- * через slash-команды, кнопки и модальные окна (никакого чтения чата).
+ *
+ * Код и сумму пользователь пишет обычными сообщениями в тот же канал,
+ * где выполнил команду. Бот принимает ответ только от автора команды:
+ * ожидание привязано к паре «канал + пользователь» (см. chat-flow.js).
+ *
+ * Чтобы читать сообщения в каналах сервера, включите в Developer Portal
+ * привилегированный интент Message Content Intent (Bot → Privileged Gateway Intents).
+ * В личных сообщениях с ботом содержимое доступно и без него.
  */
 export function createBot({ config, store, dlc, logger }) {
   const log = logger.child('bot');
-  const client = new Client({ intents: [] });
+  const client = new Client({
+    intents: [
+      GatewayIntentBits.Guilds,
+      GatewayIntentBits.GuildMessages,
+      GatewayIntentBits.DirectMessages,
+      GatewayIntentBits.MessageContent,
+    ],
+    partials: [Partials.Channel],
+  });
+
+  const chatFlow = createChatFlow({ dlc, maxTopup: config.maxTopup, logger: log });
+  let sweepTimer = null;
 
   const siteHomeUrl = () => `${config.frontendUrl}/`;
   const siteDashboardUrl = () => `${config.frontendUrl}/#dashboard`;
@@ -127,6 +132,15 @@ export function createBot({ config, store, dlc, logger }) {
       }
     }
 
+    if (!interaction.channelId) {
+      await reply(interaction, simplePayload(MSG.genericError));
+      return;
+    }
+
+    // Повторный запуск команды в том же канале заменяет прошлую сессию.
+    const previous = chatFlow.cancelPending(interaction.channelId, userId);
+    if (previous) store.expireSession(previous.sessionId);
+
     const { session, code } = dlc.createSession({ userId, mode });
 
     if (mode === 'dm') {
@@ -145,15 +159,29 @@ export function createBot({ config, store, dlc, logger }) {
         await reply(interaction, simplePayload(MSG.dmSendFailed));
         return;
       }
+      chatFlow.setPending({
+        channelId: interaction.channelId,
+        userId,
+        sessionId: session.id,
+        mode,
+        expiresAt: session.expiresAt,
+      });
       log.info('Сессия /admindlc создана, код отправлен в ЛС', { userId, sessionId: session.id });
-      await reply(interaction, promptPayload({ mode: 'dm', sessionId: session.id }));
+      await reply(interaction, promptPayload({ mode: 'dm', userId }));
       return;
     }
 
+    chatFlow.setPending({
+      channelId: interaction.channelId,
+      userId,
+      sessionId: session.id,
+      mode,
+      expiresAt: session.expiresAt,
+    });
     log.info('Сессия /admindlc11 создана, код отправлен на сайт', { userId, sessionId: session.id });
     await reply(
       interaction,
-      promptPayload({ mode: 'site', sessionId: session.id, siteUrl: siteDashboardUrl() }),
+      promptPayload({ mode: 'site', userId, siteUrl: siteDashboardUrl() }),
     );
   }
 
@@ -174,164 +202,34 @@ export function createBot({ config, store, dlc, logger }) {
     await reply(interaction, simplePayload(MSG.genericError));
   }
 
-  async function onButton(interaction) {
-    const match = BUTTON_ID_PATTERN.exec(interaction.customId);
-    if (!match) {
-      await reply(interaction, simplePayload(MSG.sessionNotFound));
-      return;
-    }
-    const [, kind, sessionId] = match;
-    const userId = interaction.user.id;
+  async function onUserMessage(message) {
+    if (message.author?.bot || message.system || message.webhookId) return;
+    const content = message.content ?? '';
+    if (!content.trim()) return;
 
-    const denial = accessDenial(userId);
-    if (denial) {
-      await reply(interaction, simplePayload(denial));
-      return;
-    }
+    const outcome = chatFlow.handleUserMessage({
+      channelId: message.channelId,
+      userId: message.author.id,
+      content,
+    });
+    if (!outcome) return;
 
-    const session = store.getSession(sessionId);
-    if (!session || session.userId !== userId) {
-      await reply(interaction, simplePayload(MSG.sessionNotFound));
-      return;
-    }
-    if (session.status === 'locked') {
-      await reply(interaction, simplePayload(MSG.locked));
-      return;
-    }
-    if (session.status === 'completed') {
-      await reply(interaction, simplePayload(MSG.sessionNotFound));
-      return;
-    }
-    if (session.status === 'expired' || session.expiresAt <= Date.now()) {
-      store.expireSession(sessionId);
-      await reply(interaction, simplePayload(MSG.expired));
-      return;
+    if (outcome.topup) {
+      log.info('Баланс пополнен', {
+        userId: message.author.id,
+        amount: outcome.topup.amount,
+        balance: outcome.topup.balance,
+        mode: outcome.topup.mode,
+      });
     }
 
-    if (kind === 'code') {
-      if (session.status === 'awaiting_amount') {
-        await reply(interaction, amountPromptPayload(sessionId));
-        return;
-      }
-      if (session.status !== 'awaiting_code') {
-        await reply(interaction, simplePayload(MSG.sessionNotFound));
-        return;
-      }
-      await interaction.showModal(buildCodeModal(sessionId, session.mode));
-      return;
-    }
-
-    if (kind === 'amount') {
-      if (session.status === 'awaiting_code') {
-        await reply(interaction, simplePayload(MSG.notVerified));
-        return;
-      }
-      if (session.status !== 'awaiting_amount') {
-        await reply(interaction, simplePayload(MSG.sessionNotFound));
-        return;
-      }
-      await interaction.showModal(buildAmountModal(sessionId, config.maxTopup));
-      return;
-    }
-
-    await reply(interaction, simplePayload(MSG.sessionNotFound));
-  }
-
-  function codeFailurePayload(result, sessionId) {
-    switch (result.reason) {
-      case 'disabled':
-        return simplePayload(MSG.disabled);
-      case 'banned':
-        return simplePayload(MSG.banned);
-      case 'wrong_code':
-        return codeRetryPayload(sessionId, result.attemptsLeft ?? 0);
-      case 'locked':
-        return simplePayload(MSG.locked);
-      case 'expired':
-        return simplePayload(MSG.expired);
-      case 'already_verified':
-        return amountPromptPayload(sessionId);
-      case 'completed':
-      case 'not_found':
-      case 'wrong_state':
-        return simplePayload(MSG.sessionNotFound);
-      default:
-        return simplePayload(MSG.genericError);
-    }
-  }
-
-  function amountFailurePayload(result, sessionId) {
-    switch (result.reason) {
-      case 'disabled':
-        return simplePayload(MSG.disabled);
-      case 'banned':
-        return simplePayload(MSG.banned);
-      case 'invalid_amount':
-        return amountRetryPayload(sessionId, invalidAmount(config.maxTopup));
-      case 'balance_limit':
-        return amountRetryPayload(sessionId, balanceLimit());
-      case 'expired':
-        return simplePayload(MSG.expired);
-      case 'not_verified':
-        return simplePayload(MSG.notVerified);
-      case 'completed':
-      case 'not_found':
-      case 'wrong_state':
-        return simplePayload(MSG.sessionNotFound);
-      default:
-        return simplePayload(MSG.genericError);
-    }
-  }
-
-  async function onModalSubmit(interaction) {
-    const match = MODAL_ID_PATTERN.exec(interaction.customId);
-    if (!match) {
-      await reply(interaction, simplePayload(MSG.sessionNotFound));
-      return;
-    }
-    const [, kind, sessionId] = match;
-    const userId = interaction.user.id;
-
-    if (kind === 'code') {
-      const rawCode = interaction.fields.getTextInputValue('code');
-      const result = dlc.verifyCode({ sessionId, userId, rawCode });
-      if (result.ok) {
-        log.info('Код подтверждён', { userId, sessionId });
-        await reply(interaction, amountPromptPayload(sessionId));
-        return;
-      }
-      await reply(interaction, codeFailurePayload(result, sessionId));
-      return;
-    }
-
-    if (kind === 'amount') {
-      const rawAmount = interaction.fields.getTextInputValue('amount');
-      const result = dlc.applyTopup({ sessionId, userId, rawAmount });
-      if (result.ok) {
-        log.info('Баланс пополнен', {
-          userId,
-          amount: result.amount,
-          balance: result.balance,
-          mode: result.mode,
-        });
-        await reply(interaction, simplePayload(topupSuccess(result.amount, result.balance)));
-        return;
-      }
-      await reply(interaction, amountFailurePayload(result, sessionId));
-      return;
-    }
-
-    await reply(interaction, simplePayload(MSG.sessionNotFound));
+    await message.reply(flowMessagePayload(outcome.text, message.author.id));
   }
 
   client.on(Events.InteractionCreate, async (interaction) => {
     try {
       if (interaction.isChatInputCommand()) {
         await onChatInput(interaction);
-      } else if (interaction.isButton()) {
-        await onButton(interaction);
-      } else if (interaction.isModalSubmit()) {
-        await onModalSubmit(interaction);
       }
     } catch (error) {
       log.error('Ошибка обработки взаимодействия', {
@@ -349,6 +247,17 @@ export function createBot({ config, store, dlc, logger }) {
     }
   });
 
+  client.on(Events.MessageCreate, async (message) => {
+    try {
+      await onUserMessage(message);
+    } catch (error) {
+      log.error('Ошибка обработки сообщения в чате', {
+        error: error?.stack || String(error),
+        userId: message.author?.id ?? null,
+      });
+    }
+  });
+
   client.on(Events.Error, (error) => {
     log.error('Ошибка Discord-клиента', { error: error?.message });
   });
@@ -361,6 +270,11 @@ export function createBot({ config, store, dlc, logger }) {
     await client.login(config.discordToken);
     log.info(`Бот вошёл в Discord как ${client.user?.tag ?? config.clientId}`);
 
+    sweepTimer = setInterval(() => {
+      chatFlow.sweep();
+    }, 60 * 1000);
+    sweepTimer.unref?.();
+
     try {
       await registerCommands(client.rest, config.clientId, config.devGuildId, log);
     } catch (error) {
@@ -371,6 +285,10 @@ export function createBot({ config, store, dlc, logger }) {
   }
 
   async function stop() {
+    if (sweepTimer) {
+      clearInterval(sweepTimer);
+      sweepTimer = null;
+    }
     try {
       client.destroy();
     } catch (error) {
@@ -389,5 +307,5 @@ export function createBot({ config, store, dlc, logger }) {
     };
   }
 
-  return { client, start, stop, getInfo };
+  return { client, chatFlow, start, stop, getInfo };
 }
