@@ -1,0 +1,26 @@
+# Зависимости
+node_modules/
+
+# Секреты и локальные настройки
+.env
+.env.*
+!.env.example
+
+# Локальная база данных и файлы SQLite
+data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+
+# Логи и временные файлы
+*.log
+npm-debug.log*
+coverage/
+.tmp/
+tmp/
+
+# ОС и редакторы
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

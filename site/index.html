@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AdminDLC — пополнение кредитов прямо в Discord</title>
+    <meta
+      name="description"
+      content="AdminDLC — Discord-приложение для пополнения кредитов по коду подтверждения. Код придёт в личные сообщения или в личный кабинет на сайте."
+    />
+    <meta name="theme-color" content="#EEF2F8" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="AdminDLC — кредиты по коду, прямо в Discord" />
+    <meta
+      property="og:description"
+      content="Два способа получить код, один простой шаг до баланса. Личный кабинет с кодом для /admindlc11 и историей пополнений."
+    />
+    <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./sections.css" />
+    <link rel="stylesheet" href="./dashboard.css" />
+    <link rel="stylesheet" href="./responsive.css" />
+    <script src="./config.js"></script>
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body data-view="landing">
+    <a class="skip-link" href="#main-content">Перейти к содержанию</a>
+
+    <header class="site-header" id="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="./" id="brand-link" aria-label="AdminDLC — на главную">
+          <img class="brand-mark" src="./assets/logo-mark.svg" width="38" height="38" alt="" />
+          <span class="brand-name">AdminDLC</span>
+        </a>
+
+        <nav class="main-nav" aria-label="Основная навигация">
+          <a class="nav-link" href="#how" data-section="how">Как это работает</a>
+          <a class="nav-link" href="#commands" data-section="commands">Команды</a>
+          <a class="nav-link" href="#cabinet" data-section="cabinet">Личный кабинет</a>
+        </nav>
+
+        <div class="header-actions">
+          <span class="status-pill" id="server-status" data-state="loading">
+            <i aria-hidden="true"></i>
+            <span id="server-status-text">Проверяем сервер</span>
+          </span>
+          <button class="btn btn-small btn-primary" type="button" id="header-login" data-action="login">
+            Войти
+          </button>
+          <button
+            class="btn btn-small btn-secondary"
+            type="button"
+            id="header-dashboard"
+            data-action="dashboard"
+            hidden
+          >
+            Кабинет
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <!-- ================= ГЛАВНАЯ ================= -->
+      <div id="view-landing">
+        <section class="hero" aria-labelledby="hero-title">
+          <div class="container hero-grid">
+            <div class="hero-copy">
+              <p class="hero-kicker">
+                <span class="kicker-mark" aria-hidden="true"></span>
+                Discord-приложение для пополнения кредитов
+              </p>
+              <h1 class="hero-title" id="hero-title">
+                <span class="hero-line">Пополняйте</span>
+                <span class="hero-line"><span class="ticket-word">кредиты</span> прямо</span>
+                <span class="hero-line">в Discord.</span>
+              </h1>
+              <p class="hero-lead">
+                AdminDLC присылает код подтверждения в личные сообщения или в личный кабинет на сайте.
+                Введите его в Discord, укажите сумму — и баланс обновится сразу.
+              </p>
+              <div class="hero-actions">
+                <button class="btn btn-primary btn-large" type="button" data-action="login">
+                  <span data-login-text>Войти через Discord</span>
+                  <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+                    <path d="M4 10h11M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+                <a class="btn btn-secondary btn-large" href="#how" data-section="how">Как это работает</a>
+              </div>
+              <ul class="hero-points" aria-label="Коротко о сервисе">
+                <li>Код действует <span class="js-ttl-minutes">10</span> минут</li>
+                <li>Два способа доставки кода</li>
+                <li>Баланс виден на сайте</li>
+              </ul>
+            </div>
+
+            <div class="hero-visual" aria-label="Пример работы AdminDLC">
+              <div class="console">
+                <div class="console-bar">
+                  <span class="console-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="console-title">AdminDLC / консоль</span>
+                  <span class="console-tag">демо</span>
+                </div>
+                <div class="console-screen">
+                  <div class="balance-head">
+                    <span class="balance-label">Кредиты на балансе</span>
+                    <span class="balance-delta">+500</span>
+                  </div>
+                  <div class="balance-row">
+                    <strong class="balance-value">12 480</strong>
+                    <span class="balance-unit">кредитов</span>
+                  </div>
+                  <div class="demo-ticket">
+                    <div class="demo-ticket-head">
+                      <span>Код из личных сообщений</span>
+                      <span class="mono-tag">пример</span>
+                    </div>
+                    <div class="code-cells" aria-label="Пример кода: G3y71OjK">
+                      <span>G</span><span>3</span><span>y</span><span>7</span><span>1</span><span>O</span><span>j</span><span>K</span>
+                    </div>
+                    <div class="demo-ticket-foot">
+                      <span class="demo-status"><i aria-hidden="true"></i> ожидает ввода</span>
+                      <span class="demo-timer">09:42</span>
+                    </div>
+                  </div>
+                  <div class="console-hint">
+                    <span class="console-hint-avatar" aria-hidden="true">A</span>
+                    <p>Введите код, который отправил вам администратор в Личные Сообщения.</p>
+                  </div>
+                </div>
+              </div>
+              <div class="console-sticker" aria-hidden="true">
+                <span>это</span>
+                <strong>пример</strong>
+              </div>
+              <div class="console-dot" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <div class="container facts">
+            <div class="facts-grid" role="list" aria-label="AdminDLC в цифрах">
+              <div class="fact" role="listitem">
+                <strong>8</strong>
+                <span>символов в коде</span>
+              </div>
+              <div class="fact" role="listitem">
+                <strong><span class="js-ttl-minutes">10</span> мин</strong>
+                <span>действует код</span>
+              </div>
+              <div class="fact" role="listitem">
+                <strong>2</strong>
+                <span>способа доставки: ЛС или сайт</span>
+              </div>
+              <div class="fact" role="listitem">
+                <strong>6</strong>
+                <span>команд в панели Discord</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= КАК ЭТО РАБОТАЕТ ================= -->
+        <section class="section" id="how" aria-labelledby="how-title">
+          <div class="container">
+            <div class="section-head">
+              <h2 id="how-title">Сначала код.<br />Потом сумма.</h2>
+              <p class="section-lead">
+                Один сценарий, два способа получить код. Выберите тот, что удобнее: личные сообщения
+                или личный кабинет на сайте.
+              </p>
+            </div>
+
+            <div class="switchboard">
+              <div class="flow-tabs" role="tablist" aria-label="Способ получения кода">
+                <button
+                  class="flow-tab is-active"
+                  id="tab-dm"
+                  type="button"
+                  role="tab"
+                  aria-selected="true"
+                  aria-controls="flow-dm"
+                  data-flow="dm"
+                >
+                  <span class="tab-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="20" height="20">
+                      <path d="M3.5 6.5h17v11h-17zM4 7l8 6 8-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+                    </svg>
+                  </span>
+                  <span class="tab-text">
+                    <span class="tab-title">В личные сообщения</span>
+                    <code>/admindlc</code>
+                  </span>
+                </button>
+                <button
+                  class="flow-tab"
+                  id="tab-site"
+                  type="button"
+                  role="tab"
+                  aria-selected="false"
+                  aria-controls="flow-site"
+                  data-flow="site"
+                  tabindex="-1"
+                >
+                  <span class="tab-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="20" height="20">
+                      <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2" />
+                      <path d="M3.5 12h17M12 3.5c2.7 2.4 4 5.3 4 8.5s-1.3 6.1-4 8.5c-2.7-2.4-4-5.3-4-8.5s1.3-6.1 4-8.5z" fill="none" stroke="currentColor" stroke-width="2" />
+                    </svg>
+                  </span>
+                  <span class="tab-text">
+                    <span class="tab-title">На сайт</span>
+                    <code>/admindlc11</code>
+                  </span>
+                </button>
+              </div>
+
+              <div class="flow-panel" id="flow-dm" role="tabpanel" aria-labelledby="tab-dm" tabindex="0">
+                <ol class="steps">
+                  <li>
+                    <span class="step-num">1</span>
+                    <div>
+                      <h3>Выполните <code>/admindlc</code></h3>
+                      <p>Бот создаст код из 8 символов и отправит его вам в личные сообщения.</p>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="step-num">2</span>
+                    <div>
+                      <h3>Введите код в Discord</h3>
+                      <p>Нажмите «Ввести код» под ответом бота и вставьте код из личных сообщений.</p>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="step-num">3</span>
+                    <div>
+                      <h3>Укажите сумму</h3>
+                      <p>После проверки кода бот спросит: «Сколько кредитов хотите пополнить?».</p>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="step-num">4</span>
+                    <div>
+                      <h3>Получите новый баланс</h3>
+                      <p>Бот сразу напишет, сколько кредитов теперь на балансе.</p>
+                    </div>
+                  </li>
+                </ol>
+
+                <div class="flow-stage">
+                  <div class="chat-mock" aria-label="Пример сообщений бота">
+                    <div class="chat-head">
+                      <img src="./assets/logo-mark.svg" width="32" height="32" alt="" />
+                      <div>
+                        <strong>AdminDLC</strong>
+                        <span>Бот · пример сообщения</span>
+                      </div>
+                      <span class="chat-badge" aria-hidden="true">✓</span>
+                    </div>
+                    <div class="chat-body">
+                      <div class="chat-msg">
+                        <p>🔐 Код подтверждения AdminDLC:</p>
+                        <div class="chat-code">G3y71OjK</div>
+                        <p class="chat-note">Введите его в Discord в течение 10 минут. Никому не сообщайте код.</p>
+                      </div>
+                      <div class="chat-msg chat-msg-reply">
+                        <p>Введите код, который отправил вам администратор в Личные Сообщения.</p>
+                        <span class="fake-button">Ввести код</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flow-panel" id="flow-site" role="tabpanel" aria-labelledby="tab-site" tabindex="0" hidden>
+                <ol class="steps">
+                  <li>
+                    <span class="step-num">1</span>
+                    <div>
+                      <h3>Войдите на сайт через Discord</h3>
+                      <p>Это регистрация в личном кабинете. Она нужна один раз — аккаунт привяжется автоматически.</p>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="step-num">2</span>
+                    <div>
+                      <h3>Выполните <code>/admindlc11</code></h3>
+                      <p>Бот создаст код и отправит его в ваш личный кабинет на сайте.</p>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="step-num">3</span>
+                    <div>
+                      <h3>Введите код и сумму в Discord</h3>
+                      <p>Код появится на сайте, а вводится всё там же — в ответе бота. Дальше бот спросит сумму.</p>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="step-num">4</span>
+                    <div>
+                      <h3>Проверьте баланс и историю</h3>
+                      <p>Новый баланс бот напишет в Discord, а операция появится в истории кабинета.</p>
+                    </div>
+                  </li>
+                </ol>
+
+                <div class="flow-stage">
+                  <div class="browser-mock" aria-label="Пример личного кабинета с кодом">
+                    <div class="browser-bar">
+                      <span class="console-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                      <span class="browser-url">личный кабинет / AdminDLC</span>
+                    </div>
+                    <div class="browser-body">
+                      <div class="browser-top">
+                        <div>
+                          <span class="browser-label">Баланс</span>
+                          <strong>12 480</strong>
+                        </div>
+                        <img src="./assets/logo-mark.svg" width="34" height="34" alt="" />
+                      </div>
+                      <div class="browser-ticket">
+                        <div class="browser-ticket-head">
+                          <span>Код для <code>/admindlc11</code></span>
+                          <span class="mono-tag">пример</span>
+                        </div>
+                        <div class="browser-code">G3y71OjK</div>
+                        <div class="browser-timer">
+                          <span><i aria-hidden="true"></i> действует ещё 09:42</span>
+                          <span class="browser-copy">Скопировать</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= КОМАНДЫ ================= -->
+        <section class="section" id="commands" aria-labelledby="commands-title">
+          <div class="container">
+            <div class="section-head">
+              <h2 id="commands-title">Шесть команд.<br />Вся суть.</h2>
+              <p class="section-lead">
+                Команды появляются в панели приложений Discord — как у любого установленного приложения.
+                Вот что делает каждая.
+              </p>
+            </div>
+
+            <div class="command-board" role="table" aria-label="Slash-команды AdminDLC">
+              <div class="command-board-head" role="row">
+                <span role="columnheader">Команда</span>
+                <span role="columnheader">Что делает</span>
+                <span role="columnheader">Доступ</span>
+              </div>
+
+              <div class="command-row" role="row">
+                <div class="command-cell" role="cell"><code class="cmd cmd-user">/admindlc</code></div>
+                <div class="command-desc" role="cell">
+                  <strong>Код в личные сообщения</strong>
+                  <span>Присылает код в ЛС. После подтверждения — пополнение баланса.</span>
+                </div>
+                <div class="command-access" role="cell"><span class="access access-all">Все пользователи</span></div>
+              </div>
+
+              <div class="command-row" role="row">
+                <div class="command-cell" role="cell"><code class="cmd cmd-user">/admindlc11</code></div>
+                <div class="command-desc" role="cell">
+                  <strong>Код на сайте</strong>
+                  <span>Показывает код в личном кабинете. Нужен вход на сайт через Discord.</span>
+                </div>
+                <div class="command-access" role="cell"><span class="access access-all">Все пользователи</span></div>
+              </div>
+
+              <div class="command-row" role="row">
+                <div class="command-cell" role="cell"><code class="cmd">/admindlcon</code></div>
+                <div class="command-desc" role="cell">
+                  <strong>Глобально включить</strong>
+                  <span>Возвращает AdminDLC для всех пользователей.</span>
+                </div>
+                <div class="command-access" role="cell"><span class="access access-owner">Владельцы</span></div>
+              </div>
+
+              <div class="command-row" role="row">
+                <div class="command-cell" role="cell"><code class="cmd">/admindlcoff</code></div>
+                <div class="command-desc" role="cell">
+                  <strong>Глобально выключить</strong>
+                  <span>Команды пополнения начнут отвечать, что AdminDLC выключен для всех.</span>
+                </div>
+                <div class="command-access" role="cell"><span class="access access-owner">Владельцы</span></div>
+              </div>
+
+              <div class="command-row" role="row">
+                <div class="command-cell" role="cell"><code class="cmd">/ban <span>user_id</span></code></div>
+                <div class="command-desc" role="cell">
+                  <strong>Забанить пользователя</strong>
+                  <span>Запрещает аккаунту с указанным ID использовать бота.</span>
+                </div>
+                <div class="command-access" role="cell"><span class="access access-owner">Владельцы</span></div>
+              </div>
+
+              <div class="command-row" role="row">
+                <div class="command-cell" role="cell"><code class="cmd">/unban <span>user_id</span></code></div>
+                <div class="command-desc" role="cell">
+                  <strong>Разбанить пользователя</strong>
+                  <span>Снимает запрет — аккаунт снова может пользоваться AdminDLC.</span>
+                </div>
+                <div class="command-access" role="cell"><span class="access access-owner">Владельцы</span></div>
+              </div>
+            </div>
+
+            <div class="command-note">
+              <p>
+                <strong>Как добавить приложение.</strong>
+                Установите AdminDLC на сервер или себе на аккаунт — команды появятся в панели приложений
+                Discord. Для установки нужна ссылка от владельца приложения.
+              </p>
+              <div class="install-actions">
+                <a class="btn btn-small btn-primary install-link" data-install="guild" href="#" target="_blank" rel="noopener noreferrer" hidden>Добавить на сервер</a>
+                <a class="btn btn-small btn-secondary install-link" data-install="user" href="#" target="_blank" rel="noopener noreferrer" hidden>Установить себе</a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= ЛИЧНЫЙ КАБИНЕТ ================= -->
+        <section class="section" id="cabinet" aria-labelledby="cabinet-title">
+          <div class="container cabinet-grid">
+            <div class="cabinet-copy">
+              <h2 id="cabinet-title">Код с сайта.<br />Баланс перед глазами.</h2>
+              <p class="cabinet-lead">
+                После входа через Discord открывается личный кабинет. В нём появляется код для
+                <code>/admindlc11</code>, текущий баланс и история пополнений.
+              </p>
+              <ul class="feature-list">
+                <li>
+                  <span class="feature-icon feature-icon-blue" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22">
+                      <rect x="3.5" y="5" width="17" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2" />
+                      <path d="M8 10h8M8 14h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                    </svg>
+                  </span>
+                  <div>
+                    <h3>Код для <code>/admindlc11</code></h3>
+                    <p>Выполните команду в Discord — код появится в кабинете в течение пары секунд.</p>
+                  </div>
+                </li>
+                <li>
+                  <span class="feature-icon feature-icon-yellow" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22">
+                      <path d="M5 4h14v16l-2.5-1.7L14 20l-2-1.7L10 20l-2.5-1.7L5 20z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+                      <path d="M9 9h6M9 13h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                    </svg>
+                  </span>
+                  <div>
+                    <h3>Баланс и история</h3>
+                    <p>Видно, сколько кредитов на счету и когда было последнее пополнение.</p>
+                  </div>
+                </li>
+                <li>
+                  <span class="feature-icon feature-icon-mint" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22">
+                      <path d="M12 3.5l7 2.6v5.4c0 4.3-2.8 7.6-7 9-4.2-1.4-7-4.7-7-9V6.1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+                      <path d="M8.7 12.2l2.3 2.3 4.4-4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </span>
+                  <div>
+                    <h3>Статус доступа</h3>
+                    <p>Если владелец выключил AdminDLC или выдал бан, кабинет сразу об этом сообщит.</p>
+                  </div>
+                </li>
+              </ul>
+              <div class="cabinet-actions">
+                <button class="btn btn-primary btn-large" type="button" data-action="login">
+                  <span data-login-text>Войти через Discord</span>
+                  <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+                    <path d="M4 10h11M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+                <span class="cabinet-note">Один раз. Дальше — просто открывайте кабинет.</span>
+              </div>
+            </div>
+
+            <div class="receipt-wrap" aria-hidden="true">
+              <div class="receipt">
+                <div class="receipt-head">
+                  <img src="./assets/logo-mark.svg" width="32" height="32" alt="" />
+                  <span>ADMIN DLC / ЧЕК</span>
+                </div>
+                <div class="receipt-rule"></div>
+                <div class="receipt-row">
+                  <span>Операция</span>
+                  <strong>Пополнение</strong>
+                </div>
+                <div class="receipt-row">
+                  <span>Способ</span>
+                  <strong>Код с сайта</strong>
+                </div>
+                <div class="receipt-total">
+                  <span>Зачислено</span>
+                  <strong>+500</strong>
+                </div>
+                <div class="receipt-rule"></div>
+                <div class="receipt-row">
+                  <span>Кредитов на балансе</span>
+                  <strong>12 480</strong>
+                </div>
+                <div class="receipt-barcode"></div>
+                <p class="receipt-foot">Кредиты уже на балансе</p>
+              </div>
+              <span class="receipt-sticker">пример чека</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= ФИНАЛЬНЫЙ ПРИЗЫВ ================= -->
+        <section class="final-wrap" aria-labelledby="final-title">
+          <div class="container">
+            <div class="final">
+              <div class="final-copy">
+                <h2 id="final-title">Готовы пополнить кредиты?</h2>
+                <p>Войдите через Discord, чтобы открыть кабинет, или добавьте AdminDLC в приложения.</p>
+                <div class="final-actions">
+                  <button class="btn btn-light btn-large" type="button" data-action="login">
+                    <span data-login-text>Войти через Discord</span>
+                  </button>
+                  <a class="btn btn-outline-light btn-large install-link" data-install="guild" href="#" target="_blank" rel="noopener noreferrer" hidden>Добавить на сервер</a>
+                  <a class="btn btn-outline-light btn-large install-link" data-install="user" href="#" target="_blank" rel="noopener noreferrer" hidden>Установить себе</a>
+                </div>
+              </div>
+              <div class="final-ticket" aria-hidden="true">
+                <span class="final-ticket-label">AdminDLC</span>
+                <strong>G3y71OjK</strong>
+                <span class="final-ticket-note">8 символов · 10 минут</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ================= ЛИЧНЫЙ КАБИНЕТ ================= -->
+      <section class="dashboard" id="view-dashboard" aria-labelledby="dash-title" hidden>
+        <div class="container dash-wrap">
+          <div class="dash-top">
+            <div class="dash-intro">
+              <p class="dash-eyebrow">Личный кабинет</p>
+              <h1 id="dash-title">Привет, <span id="dash-name">…</span></h1>
+              <p class="dash-sub">
+                Здесь появляется код для <code>/admindlc11</code>, а баланс обновляется сразу после пополнения.
+              </p>
+            </div>
+            <div class="dash-user">
+              <img class="dash-avatar" id="dash-avatar" src="./assets/avatar-fallback.svg" width="52" height="52" alt="Аватар пользователя" />
+              <div class="dash-user-text">
+                <strong id="dash-username">@…</strong>
+                <span id="dash-userid">ID …</span>
+              </div>
+              <button class="btn btn-small btn-secondary" id="logout-button" type="button">Выйти</button>
+            </div>
+          </div>
+
+          <div class="dash-banners" id="dash-banners" aria-live="polite"></div>
+
+          <div class="offline-strip" id="dash-offline" role="status" hidden>
+            <i aria-hidden="true"></i>
+            <span id="dash-offline-text">Нет связи с сервером. Показываем последние полученные данные.</span>
+          </div>
+
+          <div class="dash-grid">
+            <article class="dash-card balance-card" aria-labelledby="balance-label">
+              <div class="dash-card-top">
+                <span class="dash-label" id="balance-label">Баланс</span>
+                <span class="balance-chip" id="balance-chip">AdminDLC</span>
+              </div>
+              <div class="dash-balance" id="balance-value">0</div>
+              <div class="dash-balance-unit">кредитов на балансе</div>
+              <p class="dash-balance-note" id="balance-note">Пополнение появится здесь сразу после подтверждения кода.</p>
+            </article>
+
+            <article class="dash-card code-card" id="site-code-card" aria-labelledby="code-label">
+              <div class="dash-card-top">
+                <span class="dash-label" id="code-label">Код для <code>/admindlc11</code></span>
+                <span class="code-live" id="code-live"><i aria-hidden="true"></i><span id="code-live-text">ожидание</span></span>
+              </div>
+
+              <div id="site-code-active" hidden>
+                <p class="code-hint">Введите этот код в Discord — бот уже ждёт:</p>
+                <div class="code-cells code-cells-dash" id="site-code-cells" aria-live="polite"></div>
+                <div class="code-meta">
+                  <span class="code-timer" id="code-timer">—</span>
+                  <button class="btn btn-small btn-light" id="copy-code" type="button">Скопировать</button>
+                </div>
+                <div class="code-progress" id="code-progress" role="progressbar" aria-label="Время действия кода" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+                  <span id="code-progress-bar"></span>
+                </div>
+                <p class="code-foot" id="code-foot">Код действует 10 минут.</p>
+              </div>
+
+              <div class="code-empty" id="site-code-empty">
+                <div class="code-empty-mark" aria-hidden="true">
+                  <svg viewBox="0 0 48 48" width="48" height="48">
+                    <rect x="7" y="10" width="34" height="28" rx="7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="5 4" />
+                    <path d="M17 24h14M24 17v14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+                  </svg>
+                </div>
+                <h3 id="code-empty-title">Активного кода нет</h3>
+                <p id="code-empty-text">
+                  Выполните <code>/admindlc11</code> в Discord. Как только бот создаст код, он появится
+                  здесь автоматически.
+                </p>
+                <button class="btn btn-small btn-light" type="button" data-action="how-to">Как это работает</button>
+              </div>
+            </article>
+
+            <article class="dash-card status-card" aria-labelledby="status-label">
+              <div class="dash-card-top">
+                <span class="dash-label" id="status-label">Доступ</span>
+              </div>
+              <dl class="status-list">
+                <div>
+                  <dt>Discord</dt>
+                  <dd id="status-discord">—</dd>
+                </div>
+                <div>
+                  <dt>Регистрация на сайте</dt>
+                  <dd id="status-registered">—</dd>
+                </div>
+                <div>
+                  <dt>AdminDLC</dt>
+                  <dd id="status-enabled">—</dd>
+                </div>
+                <div>
+                  <dt>Бот</dt>
+                  <dd id="status-ban">—</dd>
+                </div>
+              </dl>
+            </article>
+
+            <article class="dash-card history-card" aria-labelledby="history-label">
+              <div class="dash-card-top">
+                <span class="dash-label" id="history-label">Последние пополнения</span>
+                <span class="card-meta" id="history-count"></span>
+              </div>
+              <div id="history-body"></div>
+            </article>
+
+            <article class="dash-card help-card" aria-labelledby="help-label">
+              <div class="dash-card-top">
+                <span class="dash-label" id="help-label">Быстрая шпаргалка</span>
+              </div>
+              <ol class="mini-steps">
+                <li>
+                  <span class="mini-num">1</span>
+                  <div>
+                    <code>/admindlc</code>
+                    <p>Код придёт в личные сообщения.</p>
+                  </div>
+                </li>
+                <li>
+                  <span class="mini-num">2</span>
+                  <div>
+                    <code>/admindlc11</code>
+                    <p>Код появится в этом кабинете.</p>
+                  </div>
+                </li>
+                <li>
+                  <span class="mini-num">3</span>
+                  <div>
+                    <code>Код → сумма</code>
+                    <p>Введите код в Discord и укажите количество кредитов.</p>
+                  </div>
+                </li>
+              </ol>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer" id="site-footer">
+      <div class="container footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="./" data-action="brand" aria-label="AdminDLC — на главную">
+            <img class="brand-mark" src="./assets/logo-mark.svg" width="34" height="34" alt="" />
+            <span class="brand-name">AdminDLC</span>
+          </a>
+          <p>Кредиты по коду — прямо в Discord. AdminDLC не является официальным продуктом Discord Inc.</p>
+        </div>
+        <nav class="footer-nav" aria-label="Навигация в подвале">
+          <a href="#how" data-section="how">Как это работает</a>
+          <a href="#commands" data-section="commands">Команды</a>
+          <a href="#cabinet" data-section="cabinet">Личный кабинет</a>
+        </nav>
+        <div class="footer-meta">
+          <a href="https://github.com/Timbot163/AdminDLC" target="_blank" rel="noopener noreferrer">Исходный код на GitHub</a>
+          <span>© <span id="year">2026</span> AdminDLC</span>
+        </div>
+      </div>
+    </footer>
+
+    <div class="auth-overlay" id="auth-overlay" hidden>
+      <div class="auth-card" role="status" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <p id="auth-overlay-text">Входим в аккаунт…</p>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  </body>
+</html>

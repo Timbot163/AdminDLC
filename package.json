@@ -1,0 +1,29 @@
+{
+  "name": "admin-dlc",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AdminDLC — Discord-бот и сайт для пополнения кредитов по коду подтверждения.",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "web": "node src/web/standalone.js",
+    "dev:web": "node --watch src/web/standalone.js",
+    "test": "node --test --test-concurrency=1",
+    "check": "node scripts/check.js",
+    "register": "node scripts/register-commands.js",
+    "pages:config": "node scripts/build-pages-config.mjs",
+    "icons": "node scripts/build-icons.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "discord.js": "^14.29.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0"
+  }
+}

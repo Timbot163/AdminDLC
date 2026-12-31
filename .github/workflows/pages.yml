@@ -1,0 +1,66 @@
+name: Deploy site to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'scripts/build-pages-config.mjs'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: 'Публичный HTTPS-адрес backend (переопределяет переменную ADMIN_DLC_API_URL)'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Сборка site/
+    runs-on: ubuntu-latest
+    steps:
+      - name: Клонирование
+        uses: actions/checkout@v4
+
+      - name: Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Конфигурация сайта для Pages
+        env:
+          ADMIN_DLC_API_URL: ${{ inputs.api_url || vars.ADMIN_DLC_API_URL }}
+        run: node scripts/build-pages-config.mjs
+
+      - name: Не отдавать Jekyll-служебные файлы
+        run: touch site/.nojekyll
+
+      - name: Настройка Pages
+        uses: actions/configure-pages@v5
+
+      - name: Загрузка артефакта
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    name: Публикация
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Деплой на GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Страница не найдена — AdminDLC</title>
+    <meta name="robots" content="noindex" />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        min-height: 100%;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 26px;
+        margin: 0;
+        padding: 32px 20px;
+        background-color: #eef2f8;
+        background-image:
+          radial-gradient(rgba(17, 22, 43, 0.13) 1.3px, transparent 1.4px),
+          radial-gradient(circle at 88% 8%, #ffd24a 0 170px, transparent 171px);
+        background-size: 24px 24px, auto;
+        color: #11162b;
+        font-family: "Onest", "Segoe UI", Tahoma, sans-serif;
+        line-height: 1.5;
+        text-align: center;
+      }
+      .card {
+        width: min(100%, 520px);
+        padding: 40px 34px 36px;
+        border: 2px solid #11162b;
+        border-radius: 30px;
+        background: #ffffff;
+        box-shadow: 9px 9px 0 #2c3bff;
+      }
+      .mark {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 22px;
+        font-family: "Unbounded", "Arial Black", sans-serif;
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.045em;
+      }
+      .code {
+        display: inline-block;
+        margin: 0 0 14px;
+        padding: 6px 14px;
+        border: 2px solid #11162b;
+        border-radius: 12px;
+        background: #ff6b3a;
+        box-shadow: 0 3px 0 #11162b;
+        font-family: "JetBrains Mono", Consolas, monospace;
+        font-size: 15px;
+        font-weight: 700;
+      }
+      h1 {
+        margin: 0 0 12px;
+        font-family: "Unbounded", "Arial Black", sans-serif;
+        font-size: clamp(1.75rem, 5vw, 2.5rem);
+        font-weight: 700;
+        line-height: 1.05;
+        letter-spacing: -0.05em;
+      }
+      p {
+        margin: 0 0 26px;
+        color: #5a6484;
+        font-size: 16px;
+      }
+      a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 52px;
+        padding: 0 24px;
+        border: 2px solid #11162b;
+        border-radius: 15px;
+        background: #2c3bff;
+        box-shadow: 0 4px 0 #11162b;
+        color: #ffffff;
+        font-size: 15px;
+        font-weight: 600;
+        text-decoration: none;
+        transition:
+          transform 0.15s ease,
+          box-shadow 0.15s ease,
+          background-color 0.15s ease;
+      }
+      a:hover {
+        background: #1b28d6;
+        box-shadow: 0 6px 0 #11162b;
+        transform: translateY(-2px);
+      }
+      a:active {
+        box-shadow: 0 1px 0 #11162b;
+        transform: translateY(3px);
+      }
+      a:focus-visible {
+        outline: 3px solid #11162b;
+        outline-offset: 3px;
+      }
+      small {
+        color: #5a6484;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="mark">
+        <svg viewBox="0 0 64 64" width="40" height="40" aria-hidden="true">
+          <rect x="3" y="3" width="58" height="58" rx="15" fill="#2C3BFF" stroke="#11162B" stroke-width="3" />
+          <path d="M16.5 46 29 17.5h6.6L48 46h-8.4l-2.3-5.6H27.2L24.9 46Z" fill="#FFFFFF" />
+          <path d="M29.9 33.4h5.7L32.7 26.8Z" fill="#2C3BFF" />
+          <circle cx="47.5" cy="17" r="6.5" fill="#FF6B3A" stroke="#11162B" stroke-width="2.6" />
+        </svg>
+        <span>AdminDLC</span>
+      </div>
+      <div class="code">404</div>
+      <h1>Такой страницы нет</h1>
+      <p>
+        Возможно, ссылка устарела или в адресе опечатка. Код для пополнения и личный кабинет ждут на
+        главной.
+      </p>
+      <a href="./">На главную</a>
+    </main>
+    <small>AdminDLC не является официальным продуктом Discord Inc.</small>
+  </body>
+</html>
