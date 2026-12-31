@@ -62,6 +62,11 @@ export function loadConfig(env = process.env) {
 
   const publicUrl = normalizeBaseUrl(env.PUBLIC_URL || `http://localhost:${port}`);
   const frontendUrl = normalizeBaseUrl(env.FRONTEND_URL || publicUrl);
+  const extraAllowedOrigins = String(env.EXTRA_ALLOWED_ORIGINS || '')
+    .split(/[\s,]+/)
+    .map((value) => value.trim())
+    .filter(Boolean)
+    .map((value) => new URL(normalizeBaseUrl(value)).origin);
 
   const discordToken = (env.DISCORD_TOKEN || '').trim();
   const clientId = (env.DISCORD_CLIENT_ID || '').trim();
@@ -120,7 +125,11 @@ export function loadConfig(env = process.env) {
     frontendUrl,
     publicOrigin: new URL(publicUrl).origin,
     frontendOrigin: new URL(frontendUrl).origin,
-    allowedOrigins: new Set([new URL(publicUrl).origin, new URL(frontendUrl).origin]),
+    allowedOrigins: new Set([
+      new URL(publicUrl).origin,
+      new URL(frontendUrl).origin,
+      ...extraAllowedOrigins,
+    ]),
     oauthRedirectUri: `${publicUrl}/api/auth/discord/callback`,
     trustProxy,
     codeTtlSeconds,

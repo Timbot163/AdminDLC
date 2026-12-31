@@ -201,7 +201,7 @@ docker run -d --name admindlc -p 3000:3000 \
   admindlc
 ```
 
-Для хостинга задайте переменные окружения: `NODE_ENV=production`, `HOST=0.0.0.0`, `PUBLIC_URL=https://ваш-домен`, `FRONTEND_URL=https://timbot163.github.io/AdminDLC`, `TRUST_PROXY=1`, `DATABASE_PATH=/data/admindlc.sqlite`, `SESSION_SECRET`, `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`. В Discord Developer Portal добавьте `https://ваш-домен/api/auth/discord/callback` в OAuth2 → Redirects, а в GitHub Actions обновите `ADMIN_DLC_API_URL` на тот же адрес.
+Для хостинга задайте переменные окружения: `NODE_ENV=production`, `HOST=0.0.0.0`, `PUBLIC_URL=https://ваш-домен`, `FRONTEND_URL=https://ваш-домен` (или адрес GitHub Pages), `TRUST_PROXY=1`, `DATABASE_PATH=/data/admindlc.sqlite`, `SESSION_SECRET`, `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`. Если сайт открывается с нескольких адресов (например, backend и GitHub Pages), перечислите дополнительные originы в `EXTRA_ALLOWED_ORIGINS` через запятую. В Discord Developer Portal добавьте `https://ваш-домен/api/auth/discord/callback` в OAuth2 → Redirects, а в GitHub Actions обновите `ADMIN_DLC_API_URL` на тот же адрес.
 
 Готовый blueprint для Render.com — `render.yaml` (New → Blueprint → выбрать репозиторий). На бесплатных тарифах обычно нет постоянного диска и/или сервис засыпает без трафика — тогда баланс и пользователи в SQLite могут сброситься. Для стабильной работы 24/7 выбирайте площадку с постоянным томом (или VPS).
 

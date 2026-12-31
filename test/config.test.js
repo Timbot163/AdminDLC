@@ -59,6 +59,20 @@ test('production: полная конфигурация с GitHub Pages во FRO
   assert.equal(hosted.port, 41234, 'SERVER_PORT (Bot-Hosting.net и др.) важнее PORT');
 });
 
+test('EXTRA_ALLOWED_ORIGINS добавляет originы CORS для дополнительных фронтендов', () => {
+  const config = loadConfig({
+    ...PROD_ENV,
+    FRONTEND_URL: PROD_ENV.PUBLIC_URL,
+    EXTRA_ALLOWED_ORIGINS: 'https://timbot163.github.io, https://example.org/any/path',
+  });
+
+  assert.equal(config.frontendUrl, 'https://admin-dlc.example.com');
+  assert.equal(config.allowedOrigins.size, 3);
+  assert.ok(config.allowedOrigins.has('https://admin-dlc.example.com'));
+  assert.ok(config.allowedOrigins.has('https://timbot163.github.io'));
+  assert.ok(config.allowedOrigins.has('https://example.org'));
+});
+
 test('development: без SESSION_SECRET генерируется временный ключ', () => {
   const config = loadConfig({});
   assert.equal(config.nodeEnv, 'development');

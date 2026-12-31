@@ -125,8 +125,11 @@ test('статика сайта, 404 и CSP с хэшем стиля стран�
 
   const html = await home.text();
   assert.ok(html.includes('AdminDLC'));
-  assert.ok(html.includes('./app.js'));
-  assert.ok(html.includes('./config.js'));
+  assert.ok(html.includes('./boot.js'));
+  const boot = fs.readFileSync(path.join(srv.config.siteDir, 'boot.js'), 'utf8');
+  assert.ok(boot.includes('./config.js'));
+  assert.ok(boot.includes('./app.js'));
+  assert.ok(html.includes('./app.js') === false, 'app.js подключается из boot.js после свежего config.js');
   for (const sheet of ['./styles.css', './sections.css', './dashboard.css', './responsive.css']) {
     assert.ok(html.includes(sheet), `index.html подключает ${sheet}`);
   }
@@ -150,6 +153,7 @@ test('статика сайта, 404 и CSP с хэшем стиля стран�
     ['/styles.css', /text\/css/],
     ['/app.js', /javascript/],
     ['/config.js', /javascript/],
+    ['/boot.js', /javascript/],
     ['/assets/logo-mark.svg', /image\/svg\+xml/],
     ['/assets/icon-512.png', /image\/png/],
     ['/assets/favicon.svg', /image\/svg\+xml/],
