@@ -1,0 +1,41 @@
+# Blueprint для Render.com (New → Blueprint → выбрать репозиторий).
+# Секреты (DISCORD_TOKEN, DISCORD_CLIENT_SECRET, DISCORD_CLIENT_ID, PUBLIC_URL)
+# Render спросит при создании сервиса.
+#
+# ВАЖНО: на бесплатном плане Render нет постоянного диска (disk) —
+# база SQLite обнулится при перезапуске/редеплое, а сервис засыпает без
+# входящих HTTP-запросов. Для боевого режима нужен платный план + disk
+# (раскомментируйте блок disk) либо другой хостинг с постоянным томом.
+services:
+  - type: web
+    name: admindlc
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    # disk:
+    #   name: admindlc-data
+    #   mountPath: /data
+    #   sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: TRUST_PROXY
+        value: "1"
+      - key: DATABASE_PATH
+        value: /data/admindlc.sqlite
+      - key: FRONTEND_URL
+        value: https://timbot163.github.io/AdminDLC
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: PUBLIC_URL
+        sync: false
+      - key: DISCORD_TOKEN
+        sync: false
+      - key: DISCORD_CLIENT_ID
+        sync: false
+      - key: DISCORD_CLIENT_SECRET
+        sync: false

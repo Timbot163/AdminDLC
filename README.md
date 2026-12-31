@@ -189,6 +189,22 @@ OAuth-возврат всегда идёт на `FRONTEND_URL/#auth?ticket=...`;
 
 Пока `ADMIN_DLC_API_URL` не задан, сайт на Pages работает как статическая витрина: статус показывает «API не задан», а при нажатии «Войти через Discord» объясняет, что нужно указать адрес API.
 
+## Хостинг (Docker)
+
+В репозитории есть `Dockerfile` и `.dockerignore`: образ собирает зависимости, запускает бота, сайт и API одной командой `node src/index.js` и слушает `0.0.0.0:3000`. База SQLite хранится в `/data/admindlc.sqlite` — для сохранности данных подключите постоянный том (volume/disk) на `/data`.
+
+```bash
+docker build -t admindlc .
+docker run -d --name admindlc -p 3000:3000 \
+  -v admindlc-data:/data \
+  --env-file .env \
+  admindlc
+```
+
+Для хостинга задайте переменные окружения: `NODE_ENV=production`, `HOST=0.0.0.0`, `PUBLIC_URL=https://ваш-домен`, `FRONTEND_URL=https://timbot163.github.io/AdminDLC`, `TRUST_PROXY=1`, `DATABASE_PATH=/data/admindlc.sqlite`, `SESSION_SECRET`, `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`. В Discord Developer Portal добавьте `https://ваш-домен/api/auth/discord/callback` в OAuth2 → Redirects, а в GitHub Actions обновите `ADMIN_DLC_API_URL` на тот же адрес.
+
+Готовый blueprint для Render.com — `render.yaml` (New → Blueprint → выбрать репозиторий). На бесплатных тарифах обычно нет постоянного диска и/или сервис засыпает без трафика — тогда баланс и пользователи в SQLite могут сброситься. Для стабильной работы 24/7 выбирайте площадку с постоянным томом (или VPS).
+
 ## API
 
 | Метод и путь | Назначение |
