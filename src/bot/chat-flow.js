@@ -26,12 +26,40 @@ export function createChatFlow({ dlc, maxTopup, now = () => Date.now(), logger =
     });
   }
 
+  /** Убирает все ожидания, привязанные к одной сессии (например, в канале и в ЛС). */
+  function deleteSession(sessionId) {
+    for (const [key, entry] of pending) {
+      if (entry.sessionId === sessionId) pending.delete(key);
+    }
+  }
+
+  function setStageForSession(sessionId, stage) {
+    for (const entry of pending.values()) {
+      if (entry.sessionId === sessionId) entry.stage = stage;
+    }
+  }
+
   /** Отменяет незавершённый диалог пользователя в канале и возвращает его (чтобы погасить старую сессию). */
   function cancelPending(channelId, userId) {
     const key = keyOf(channelId, userId);
     const entry = pending.get(key) ?? null;
-    if (entry) pending.delete(key);
+    if (entry) deleteSession(entry.sessionId);
     return entry;
+  }
+
+  /** Отменяет все незавершённые диалоги пользователя (в любых каналах) и возвращает уникальные сессии. */
+  function cancelPendingForUser(userId) {
+    const removed = [];
+    const seen = new Set();
+    for (const [key, entry] of pending) {
+      if (entry.userId !== userId) continue;
+      pending.delete(key);
+      if (!seen.has(entry.sessionId)) {
+        seen.add(entry.sessionId);
+        removed.push(entry);
+      }
+    }
+    return removed;
   }
 
   function sweep() {
@@ -51,22 +79,22 @@ export function createChatFlow({ dlc, maxTopup, now = () => Date.now(), logger =
       case 'wrong_code':
         return { text: `${MSG.wrongCode}\nОсталось попыток: ${result.attemptsLeft ?? 0}.` };
       case 'already_verified':
-        entry.stage = 'amount';
+        setStageForSession(entry.sessionId, 'amount');
         return { text: MSG.codeCorrect };
       case 'locked':
-        pending.delete(key);
+        deleteSession(entry.sessionId);
         return { text: MSG.locked };
       case 'expired':
-        pending.delete(key);
+        deleteSession(entry.sessionId);
         return { text: MSG.expired };
       case 'disabled':
-        pending.delete(key);
+        deleteSession(entry.sessionId);
         return { text: MSG.disabled };
       case 'banned':
-        pending.delete(key);
+        deleteSession(entry.sessionId);
         return { text: MSG.banned };
       default:
-        pending.delete(key);
+        deleteSession(entry.sessionId);
         return { text: MSG.sessionNotFound };
     }
   }
@@ -74,7 +102,7 @@ export function createChatFlow({ dlc, maxTopup, now = () => Date.now(), logger =
   function handleCode(entry, key, rawCode) {
     const result = dlc.verifyCode({ sessionId: entry.sessionId, userId: entry.userId, rawCode });
     if (result.ok) {
-      entry.stage = 'amount';
+      setStageForSession(entry.sessionId, 'amount');
       return { kind: 'code_ok', text: MSG.codeCorrect };
     }
     return { kind: 'code_failed', ...codeFailure(entry, key, result) };
@@ -87,19 +115,19 @@ export function createChatFlow({ dlc, maxTopup, now = () => Date.now(), logger =
       case 'balance_limit':
         return { text: balanceLimit() };
       case 'not_verified':
-        entry.stage = 'code';
+        setStageForSession(entry.sessionId, 'code');
         return { text: MSG.notVerified };
       case 'expired':
-        pending.delete(key);
+        deleteSession(entry.sessionId);
         return { text: MSG.expired };
       case 'disabled':
-        pending.delete(key);
+        deleteSession(entry.sessionId);
         return { text: MSG.disabled };
       case 'banned':
-        pending.delete(key);
+        deleteSession(entry.sessionId);
         return { text: MSG.banned };
       default:
-        pending.delete(key);
+        deleteSession(entry.sessionId);
         return { text: MSG.sessionNotFound };
     }
   }
@@ -107,7 +135,7 @@ export function createChatFlow({ dlc, maxTopup, now = () => Date.now(), logger =
   function handleAmount(entry, key, rawAmount) {
     const result = dlc.applyTopup({ sessionId: entry.sessionId, userId: entry.userId, rawAmount });
     if (result.ok) {
-      pending.delete(key);
+      deleteSession(entry.sessionId);
       const topup = {
         amount: result.amount,
         balance: result.balance,
@@ -129,7 +157,7 @@ export function createChatFlow({ dlc, maxTopup, now = () => Date.now(), logger =
     if (!entry) return null;
 
     if (entry.expiresAt <= now()) {
-      pending.delete(key);
+      deleteSession(entry.sessionId);
       return { kind: 'expired', text: MSG.expired };
     }
 
@@ -149,6 +177,7 @@ export function createChatFlow({ dlc, maxTopup, now = () => Date.now(), logger =
   return {
     setPending,
     cancelPending,
+    cancelPendingForUser,
     handleUserMessage,
     sweep,
     get size() {

@@ -42,6 +42,9 @@ test('тексты команды /admindlc соответствуют сцен�
   assert.match(MSG.sitePrompt, /Код отправлен на сайт/);
   assert.match(MSG.sitePrompt, /напишите его в этот чат/i);
   assert.match(MSG.siteNotConfigured, /DISCORD_CLIENT_SECRET/);
+  assert.match(MSG.dmOnlyPrompt, /не может читать сообщения/);
+  assert.match(MSG.siteDmPrompt, /в личных сообщениях с ботом/);
+  assert.match(MSG.siteFallbackNote, /введите код в личных сообщениях с ботом/);
 });
 
 test('сообщение с кодом в ЛС содержит код и срок действия', () => {

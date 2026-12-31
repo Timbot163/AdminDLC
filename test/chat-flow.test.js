@@ -255,6 +255,48 @@ test('некорректные суммы не закрывают диалог',
   assert.equal(done.topup.balance, 500);
 });
 
+test('одна сессия принимает код и сумму и в канале, и в ЛС (вопрос из приложения)', (t) => {
+  const { flow, store, startSession, close } = setup();
+  t.after(close);
+
+  const DM_CHANNEL_ID = '900000000000000077';
+  const { session, code } = startSession({ mode: 'dm' });
+  flow.setPending({ channelId: DM_CHANNEL_ID, userId: USER_ID, sessionId: session.id, mode: 'dm', expiresAt: session.expiresAt });
+  assert.equal(flow.size, 2);
+
+  const wrongInDm = flow.handleUserMessage({ channelId: DM_CHANNEL_ID, userId: USER_ID, content: 'WRONG999' });
+  assert.equal(wrongInDm.text, `${MSG.wrongCode}\nОсталось попыток: 4.`);
+
+  const okInChat = flow.handleUserMessage({ channelId: CHANNEL_ID, userId: USER_ID, content: code });
+  assert.equal(okInChat.kind, 'code_ok');
+  assert.equal(flow.size, 2, 'ожидание остаётся в обоих чатах до ввода суммы');
+
+  const doneInDm = flow.handleUserMessage({ channelId: DM_CHANNEL_ID, userId: USER_ID, content: '50' });
+  assert.equal(doneInDm.kind, 'topup');
+  assert.equal(doneInDm.topup.balance, 50);
+  assert.equal(flow.size, 0, 'после успеха ожидание снимается во всех чатах');
+  assert.equal(store.getSession(session.id).status, 'completed');
+  assert.equal(flow.handleUserMessage({ channelId: CHANNEL_ID, userId: USER_ID, content: '50' }), null);
+});
+
+test('cancelPendingForUser отменяет ожидания пользователя во всех каналах', (t) => {
+  const { flow, startSession, close } = setup();
+  t.after(close);
+
+  const DM_CHANNEL_ID = '900000000000000078';
+  const first = startSession();
+  flow.setPending({ channelId: DM_CHANNEL_ID, userId: USER_ID, sessionId: first.session.id, mode: 'dm', expiresAt: first.session.expiresAt });
+  startSession({ userId: OTHER_USER_ID });
+  assert.equal(flow.size, 3);
+
+  const removed = flow.cancelPendingForUser(USER_ID);
+  assert.equal(removed.length, 1);
+  assert.equal(removed[0].sessionId, first.session.id);
+  assert.equal(flow.size, 1, 'ожидание другого пользователя не тронуто');
+  assert.equal(flow.handleUserMessage({ channelId: CHANNEL_ID, userId: USER_ID, content: first.code }), null);
+  assert.equal(flow.handleUserMessage({ channelId: DM_CHANNEL_ID, userId: USER_ID, content: first.code }), null);
+});
+
 test('cancelPending возвращает прошлое ожидание и удаляет его', (t) => {
   const { flow, startSession, close } = setup();
   t.after(close);

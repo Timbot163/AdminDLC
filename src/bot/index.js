@@ -1,4 +1,4 @@
-import { Client, Events, GatewayIntentBits, Partials } from 'discord.js';
+import { Client, Events, GatewayIntentBits, Partials, PermissionFlagsBits } from 'discord.js';
 
 import { OWNER_ID_SET, USER_ID_PATTERN } from '../constants.js';
 import { createChatFlow } from './chat-flow.js';
@@ -112,6 +112,34 @@ export function createBot({ config, store, dlc, logger }) {
     await reply(interaction, simplePayload(MSG.genericError));
   }
 
+  /**
+   * Может ли бот читать обычные сообщения в канале, где вызвана команда.
+   * Для пользовательской установки (приложение в профиле) команда работает
+   * и на серверах, где бота нет, и в приватных каналах без доступа — там
+   * MessageCreate не приходит, поэтому диалог продолжаем в личных сообщениях.
+   */
+  async function botCanReadInteractionChannel(interaction) {
+    if (!interaction.channelId) return false;
+    if (!interaction.guildId) return true;
+    const guild =
+      interaction.guild ??
+      client.guilds.cache.get(interaction.guildId) ??
+      (await client.guilds.fetch(interaction.guildId).catch(() => null));
+    if (!guild) return false;
+    const channel =
+      interaction.channel ??
+      (await client.channels.fetch(interaction.channelId).catch(() => null));
+    if (!channel || typeof channel.permissionsFor !== 'function') return false;
+    const me = guild.members.me ?? (await guild.members.fetchMe().catch(() => null));
+    if (!me) return false;
+    const permissions = channel.permissionsFor(me);
+    if (!permissions) return false;
+    return permissions.has([
+      PermissionFlagsBits.ViewChannel,
+      PermissionFlagsBits.ReadMessageHistory,
+    ]);
+  }
+
   async function handleDlcCommand(interaction, mode) {
     const userId = interaction.user.id;
     const denial = accessDenial(userId);
@@ -137,15 +165,25 @@ export function createBot({ config, store, dlc, logger }) {
       return;
     }
 
-    // Повторный запуск команды в том же канале заменяет прошлую сессию.
-    const previous = chatFlow.cancelPending(interaction.channelId, userId);
-    if (previous) store.expireSession(previous.sessionId);
+    // Повторный запуск команды заменяет прошлую сессию (в том числе ожидание в ЛС).
+    const previousEntries = chatFlow.cancelPendingForUser(userId);
+    for (const previous of previousEntries) {
+      store.expireSession(previous.sessionId);
+    }
 
     const { session, code } = dlc.createSession({ userId, mode });
+    const pendingBase = {
+      userId,
+      sessionId: session.id,
+      mode,
+      expiresAt: session.expiresAt,
+    };
+    const canReadChannel = await botCanReadInteractionChannel(interaction);
 
     if (mode === 'dm') {
+      let dmMessage;
       try {
-        await interaction.user.send({
+        dmMessage = await interaction.user.send({
           content: dmCodeMessage(code, config.codeTtlSeconds),
           allowedMentions: { parse: [] },
         });
@@ -159,30 +197,80 @@ export function createBot({ config, store, dlc, logger }) {
         await reply(interaction, simplePayload(MSG.dmSendFailed));
         return;
       }
-      chatFlow.setPending({
-        channelId: interaction.channelId,
+
+      const dmChannelId = dmMessage?.channelId ?? interaction.user.dmChannel?.id ?? null;
+      if (dmChannelId) {
+        chatFlow.setPending({ channelId: dmChannelId, ...pendingBase });
+      }
+      if (canReadChannel && interaction.channelId !== dmChannelId) {
+        chatFlow.setPending({ channelId: interaction.channelId, ...pendingBase });
+      }
+      if (!dmChannelId && !canReadChannel) {
+        store.expireSession(session.id);
+        await reply(interaction, simplePayload(MSG.dmSendFailed));
+        return;
+      }
+
+      log.info('Сессия /admindlc создана, код отправлен в ЛС', {
         userId,
         sessionId: session.id,
-        mode,
-        expiresAt: session.expiresAt,
+        dmOnly: !canReadChannel,
       });
-      log.info('Сессия /admindlc создана, код отправлен в ЛС', { userId, sessionId: session.id });
-      await reply(interaction, promptPayload({ mode: 'dm', userId }));
+      await reply(
+        interaction,
+        canReadChannel
+          ? promptPayload({ mode: 'dm', userId })
+          : flowMessagePayload(MSG.dmOnlyPrompt, userId),
+      );
       return;
     }
 
-    chatFlow.setPending({
-      channelId: interaction.channelId,
+    if (canReadChannel) {
+      chatFlow.setPending({ channelId: interaction.channelId, ...pendingBase });
+      log.info('Сессия /admindlc11 создана, код отправлен на сайт', {
+        userId,
+        sessionId: session.id,
+        dmOnly: false,
+      });
+      await reply(
+        interaction,
+        promptPayload({ mode: 'site', userId, siteUrl: siteDashboardUrl() }),
+      );
+      return;
+    }
+
+    // Канал недоступен боту для чтения (пользовательская установка приложения):
+    // код с сайта вводится в личных сообщениях с ботом.
+    let dmMessage;
+    try {
+      dmMessage = await interaction.user.send({
+        content: `${MSG.siteDmPrompt}\n\nЛичный кабинет: ${siteDashboardUrl()}`,
+        allowedMentions: { parse: [] },
+      });
+    } catch (error) {
+      store.expireSession(session.id);
+      log.warn('Не удалось отправить в ЛС инструкцию для /admindlc11', {
+        userId,
+        discordCode: error?.code ?? null,
+        error: error?.message,
+      });
+      await reply(interaction, simplePayload(MSG.dmSendFailed));
+      return;
+    }
+
+    const dmChannelId = dmMessage?.channelId ?? interaction.user.dmChannel?.id ?? null;
+    if (!dmChannelId) {
+      store.expireSession(session.id);
+      await reply(interaction, simplePayload(MSG.dmSendFailed));
+      return;
+    }
+    chatFlow.setPending({ channelId: dmChannelId, ...pendingBase });
+    log.info('Сессия /admindlc11 создана, диалог продолжается в ЛС (канал недоступен боту)', {
       userId,
       sessionId: session.id,
-      mode,
-      expiresAt: session.expiresAt,
+      dmOnly: true,
     });
-    log.info('Сессия /admindlc11 создана, код отправлен на сайт', { userId, sessionId: session.id });
-    await reply(
-      interaction,
-      promptPayload({ mode: 'site', userId, siteUrl: siteDashboardUrl() }),
-    );
+    await reply(interaction, flowMessagePayload(MSG.siteFallbackNote, userId));
   }
 
   async function onChatInput(interaction) {
