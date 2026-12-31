@@ -54,6 +54,9 @@ test('production: полная конфигурация с GitHub Pages во FRO
   assert.equal(config.maxTopup, 1_000_000_000);
   assert.equal(config.trustProxy, false);
   assert.equal(config.siteDir, path.join(config.rootDir, 'site'));
+
+  const hosted = loadConfig({ ...PROD_ENV, SERVER_PORT: '41234' });
+  assert.equal(hosted.port, 41234, 'SERVER_PORT (Bot-Hosting.net и др.) важнее PORT');
 });
 
 test('development: без SESSION_SECRET генерируется временный ключ', () => {

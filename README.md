@@ -205,6 +205,14 @@ docker run -d --name admindlc -p 3000:3000 \
 
 Готовый blueprint для Render.com — `render.yaml` (New → Blueprint → выбрать репозиторий). На бесплатных тарифах обычно нет постоянного диска и/или сервис засыпает без трафика — тогда баланс и пользователи в SQLite могут сброситься. Для стабильной работы 24/7 выбирайте площадку с постоянным томом (или VPS).
 
+### Bot-Hosting.net (бесплатно, без карты)
+
+1. Создайте аккаунт на <https://bot-hosting.net> и деплой типа **Application** с runtime **Node.js 24**.
+2. Подключите GitHub-репозиторий (`Files` → Import from GitHub) или загрузите проект; в **Startup** укажите entry file `src/index.js` (либо команду `node src/index.js`).
+3. В **Environment Variables** задайте: `NODE_ENV=production`, `HOST=0.0.0.0`, `TRUST_PROXY=1`, `PUBLIC_URL=https://<ваш-адрес>.apps.bot-hosting.cloud`, `FRONTEND_URL=https://timbot163.github.io/AdminDLC`, `SESSION_SECRET`, `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`. Порт задавать не нужно — приложение само берёт `SERVER_PORT`, который выдаёт площадка.
+4. Во вкладке **Domains** нажмите **Activate domains** — появится постоянный HTTPS-адрес вида `https://<имя>.apps.bot-hosting.cloud`. Его же укажите в `PUBLIC_URL`, в OAuth2 → Redirects (`.../api/auth/discord/callback`) и в GitHub Actions variable `ADMIN_DLC_API_URL`.
+5. Бесплатный план Bot-Hosting.net: 256 МБ RAM, 512 МБ диска, 1 деплой и ручное продление каждые 4 дня в панели.
+
 ## API
 
 | Метод и путь | Назначение |

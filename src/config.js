@@ -39,7 +39,12 @@ export function normalizeBaseUrl(value) {
 export function loadConfig(env = process.env) {
   const nodeEnv = (env.NODE_ENV || 'development').trim();
   const production = nodeEnv === 'production';
-  const port = parseInteger(env.PORT, 3000, { min: 1, max: 65535 });
+  // На некоторых хостингах (например, Bot-Hosting.net) порт приходит в SERVER_PORT.
+  const port = parseInteger(
+    (env.SERVER_PORT || '').trim() || env.PORT,
+    3000,
+    { min: 1, max: 65535 },
+  );
   const host = (env.HOST || '0.0.0.0').trim();
 
   let sessionSecret = (env.SESSION_SECRET || '').trim();
